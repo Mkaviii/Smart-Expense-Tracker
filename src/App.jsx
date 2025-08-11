@@ -1,122 +1,73 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import "./chartConfig";
+import ExpenseForm from "./components/ExpenseForm";
+import ExpenseList from "./components/ExpenseList";
+import Filters from "./components/Filters";
+import Charts from "./components/Charts";
 
 export default function App() {
-  const [expenses, setExpenses] = useState([]);
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("Food");
-  const [date, setDate] = useState("");
-  const [note, setNote] = useState("");
+  const [entries, setEntries] = useState([]);
+  const [filterCategory, setFilterCategory] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("recent");
+  const [minAmount, setMinAmount] = useState("");
+  const [maxAmount, setMaxAmount] = useState("");
 
-  // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem("expenses");
-    if (saved) setExpenses(JSON.parse(saved));
+    const saved = localStorage.getItem("tracker_entries");
+    if (saved) setEntries(JSON.parse(saved));
   }, []);
 
-  // Save to localStorage when expenses change
   useEffect(() => {
-    localStorage.setItem("expenses", JSON.stringify(expenses));
-  }, [expenses]);
+    localStorage.setItem("tracker_entries", JSON.stringify(entries));
+  }, [entries]);
 
-  const addExpense = () => {
-    if (!amount || !date) return alert("Amount and Date are required!");
-    const newExpense = {
-      id: Date.now(),
-      amount: parseFloat(amount),
-      category,
-      date,
-      note,
-    };
-    setExpenses([...expenses, newExpense]);
-    setAmount("");
-    setDate("");
-    setNote("");
+  const addEntry = (entry) => {
+    setEntries([entry, ...entries]);
   };
 
-  const removeExpense = (id) => {
-    setExpenses(expenses.filter((e) => e.id !== id));
+  const deleteEntry = (id) => {
+    setEntries(entries.filter((e) => e.id !== id));
   };
 
-  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const filteredEntries = entries
+    .filter((e) =>
+      filterCategory ? e.category === filterCategory : true
+    )
+    .filter((e) => e.note.toLowerCase().includes(search.toLowerCase()))
+    .filter((e) =>
+      minAmount ? e.amount >= parseFloat(minAmount) : true
+    )
+    .filter((e) =>
+      maxAmount ? e.amount <= parseFloat(maxAmount) : true
+    )
+    .sort((a, b) => {
+      if (sort === "recent") return new Date(b.date) - new Date(a.date);
+      if (sort === "amountHigh") return b.amount - a.amount;
+      if (sort === "amountLow") return a.amount - b.amount;
+      return 0;
+    });
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col items-center p-6">
-      <h1 className="text-3xl font-bold mb-6">💰 Smart Expense Tracker</h1>
-
-      {/* Add Expense Form */}
-      <div className="bg-white shadow-md rounded-lg p-4 w-full max-w-lg mb-6">
-        <h2 className="text-xl font-semibold mb-4">Add Expense</h2>
-        <div className="grid gap-3">
-          <input
-            type="number"
-            placeholder="Amount"
-            className="border p-2 rounded w-full"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-          <select
-            className="border p-2 rounded w-full"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option>Food</option>
-            <option>Travel</option>
-            <option>Bills</option>
-            <option>Others</option>
-          </select>
-          <input
-            type="date"
-            className="border p-2 rounded w-full"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-          <input
-            type="text"
-            placeholder="Note (optional)"
-            className="border p-2 rounded w-full"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <button
-            onClick={addExpense}
-            className="bg-blue-500 text-white py-2 rounded hover:bg-blue-600"
-          >
-            Add Expense
-          </button>
-        </div>
-      </div>
-
-      {/* Expense List */}
-      <div className="bg-white shadow-md rounded-lg p-4 w-full max-w-lg">
-        <h2 className="text-xl font-semibold mb-4">Expense List</h2>
-        {expenses.length === 0 ? (
-          <p className="text-gray-500">No expenses yet.</p>
-        ) : (
-          <ul className="divide-y">
-            {expenses.map((e) => (
-              <li key={e.id} className="flex justify-between items-center py-2">
-                <div>
-                  <p className="font-medium">
-                    ₹{e.amount.toFixed(2)} - {e.category}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    {e.date} {e.note && `| ${e.note}`}
-                  </p>
-                </div>
-                <button
-                  onClick={() => removeExpense(e.id)}
-                  className="text-red-500 hover:underline"
-                >
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-4 font-bold text-lg">
-          Total: ₹{total.toFixed(2)}
-        </div>
-      </div>
+    <div className="min-h-screen bg-gray-100 p-4">
+      <h1 className="text-2xl font-bold text-center mb-4">
+        Smart Income & Expense Tracker
+      </h1>
+      <ExpenseForm onAdd={addEntry} />
+      <Filters
+        filterCategory={filterCategory}
+        setFilterCategory={setFilterCategory}
+        search={search}
+        setSearch={setSearch}
+        sort={sort}
+        setSort={setSort}
+        minAmount={minAmount}
+        setMinAmount={setMinAmount}
+        maxAmount={maxAmount}
+        setMaxAmount={setMaxAmount}
+      />
+      <ExpenseList entries={filteredEntries} onDelete={deleteEntry} />
+      <Charts entries={entries} />
     </div>
   );
 }
